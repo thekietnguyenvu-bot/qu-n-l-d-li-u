@@ -1,0 +1,1559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phòng Trọ Gia Đình (2027 - 2100)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="bg-[#f1f5f9] text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ==================== GIAO DIỆN CHÍNH ==================== -->
+    <div id="app-wrapper" class="flex-1 flex flex-col">
+        <!-- Header màu tối -->
+        <header class="bg-[#141c2b] text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5V20a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1v-9.5z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Phòng Trọ Gia Đình</h2>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="header-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="header-sync-label" class="text-xs font-medium text-amber-300">Đang đồng bộ Cloud...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <button
+                        type="button"
+                        onclick="openShareLinkModal()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/40 text-xs sm:text-sm font-semibold transition"
+                    >
+                        <span>🔗</span>
+                        <span>Link Chia Sẻ</span>
+                    </button>
+                    <button
+                        type="button"
+                        onclick="openPinModal()"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#222d42] hover:bg-[#2c3a54] text-amber-300 border border-slate-700/80 text-xs sm:text-sm font-semibold transition"
+                    >
+                        <span>🔑</span>
+                        <span>Đổi Mã PIN</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2 Tab Chức Năng Lớn -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                        id="nav-tab-rooms"
+                        type="button"
+                        onclick="switchMainSection('rooms')"
+                        class="py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20"
+                    >
+                        <span>📅</span>
+                        <span>1. Quản Lý Tiền Phòng (2027 - 2100)</span>
+                    </button>
+                    <button
+                        id="nav-tab-payments"
+                        type="button"
+                        onclick="switchMainSection('payments')"
+                        class="py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition bg-[#243044] hover:bg-[#2d3b54] text-slate-200 border border-slate-700/70"
+                    >
+                        <span class="text-emerald-400">💳</span>
+                        <span>2. Tiền Nhận &amp; Công Nợ</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Vùng nội dung chính -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+            <!-- Thanh thông báo trạng thái lưu / đồng bộ -->
+            <div id="status-bar" class="rounded-2xl bg-white border border-slate-200/80 px-4 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                <div class="flex items-center gap-2">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="status-bar-text">Dữ liệu tự động đồng bộ thời gian thực trên mọi thiết bị cùng mở ứng dụng.</span>
+                </div>
+                <span id="last-sync-time" class="text-[11px] text-slate-400"></span>
+            </div>
+
+            <!-- ==================== CHỨC NĂNG 1: QUẢN LÝ TIỀN PHÒNG (2027 - 2100) ==================== -->
+            <section id="section-rooms" class="space-y-5">
+                <!-- Màn A: Lưới chọn năm 2027 - 2100 -->
+                <div id="view-year-picker" class="space-y-5">
+                    <div class="rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Chọn Năm Quản Lý (2027 – 2100)</h3>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-1">Nhấn vào một năm bất kỳ để xem 12 tháng và ghi chỉ số điện nước cho 5 phòng.</p>
+                        </div>
+                        <div class="relative w-full sm:w-64">
+                            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+                            <input
+                                id="search-year-box"
+                                type="text"
+                                inputmode="numeric"
+                                placeholder="Tìm nhanh năm (vd: 2027)"
+                                oninput="renderYearCards()"
+                                class="w-full rounded-xl bg-slate-50 border border-slate-200 pl-9 pr-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-amber-500 focus:bg-white"
+                            >
+                        </div>
+                    </div>
+
+                    <div id="year-cards-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3.5">
+                        <!-- Các thẻ năm 2027 - 2100 -->
+                    </div>
+                </div>
+
+                <!-- Màn B: Chi tiết 12 tháng & bảng nhập 5 phòng trong năm đang chọn -->
+                <div id="view-month-editor" class="hidden space-y-5">
+                    <!-- Thanh điều hướng năm & thao tác nhanh -->
+                    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <button
+                                type="button"
+                                onclick="returnToYearPicker()"
+                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm transition"
+                            >
+                                ← Chọn năm khác
+                            </button>
+                            <div>
+                                <h3 class="text-lg sm:text-xl font-extrabold text-slate-900">
+                                    Năm <span id="active-year-text" class="text-amber-600">2027</span> — Tháng <span id="active-month-text" class="text-amber-600">1</span>
+                                </h3>
+                                <p class="text-xs text-slate-500">Chỉ số cũ &amp; nợ cũ tự động kế thừa từ tháng trước • Lưu tháng sẽ xuất 5 phiếu PNG</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button
+                                id="btn-toggle-fixed-lock"
+                                type="button"
+                                onclick="toggleFixedDataLock()"
+                                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5"
+                            >
+                                <span id="fixed-lock-icon">🔒</span>
+                                <span id="fixed-lock-text">Mở khóa dữ liệu cố định</span>
+                            </button>
+                            <button
+                                type="button"
+                                onclick="saveActiveMonthAndExportPngs()"
+                                class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition"
+                            >
+                                💾 Lưu Dữ Liệu Tháng &amp; Xuất 5 Ảnh PNG
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Thanh chọn 12 tháng -->
+                    <div class="rounded-2xl bg-white border border-slate-200 p-3.5 shadow-sm">
+                        <div class="text-xs font-bold text-slate-500 mb-2.5 px-1">Chọn tháng trong năm <span id="month-bar-year">2027</span>:</div>
+                        <div id="month-buttons-grid" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2">
+                            <!-- 12 nút tháng -->
+                        </div>
+                    </div>
+
+                    <!-- Đơn giá điện / nước áp dụng chung cho tháng (có khóa bảo vệ) -->
+                    <div class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                        <div class="flex flex-wrap items-center gap-4 text-xs sm:text-sm">
+                            <label class="flex items-center gap-2 font-semibold text-slate-700">
+                                <span>⚡ Đơn giá điện (đ/kWh):</span>
+                                <input id="unit-elec-input" type="number" min="0" step="100" value="3500" disabled onchange="onUnitPriceChange()" class="w-28 rounded-xl border border-slate-300 bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed px-3 py-1.5 font-bold text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none">
+                            </label>
+                            <label class="flex items-center gap-2 font-semibold text-slate-700">
+                                <span>💧 Đơn giá nước (đ/m³):</span>
+                                <input id="unit-water-input" type="number" min="0" step="500" value="14000" disabled onchange="onUnitPriceChange()" class="w-28 rounded-xl border border-slate-300 bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed px-3 py-1.5 font-bold text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none">
+                            </label>
+                        </div>
+
+                        <div class="text-xs sm:text-sm font-extrabold text-slate-800 bg-emerald-50 border border-emerald-200 px-3.5 py-2 rounded-xl">
+                            Tổng phải trả 5 phòng Tháng <span id="summary-month-num">1</span>: <span id="summary-month-money" class="text-emerald-700 text-base ml-1">0 đ</span>
+                        </div>
+                    </div>
+
+                    <!-- Danh sách 5 phòng chi tiết -->
+                    <div id="rooms-list-container" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                        <!-- Render 5 phòng -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== CHỨC NĂNG 2: TIỀN NHẬN & CÔNG NỢ ==================== -->
+            <section id="section-payments" class="hidden space-y-5">
+                <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-900">Tiền Nhận &amp; Công Nợ</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Quản lý khoản tiền khách đã chuyển khoản / trả tiền mặt và theo dõi công nợ còn lại của từng phòng.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <select id="debt-filter-year" onchange="renderPaymentsSection()" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-bold text-slate-900">
+                            <!-- Các năm 2027 - 2100 -->
+                        </select>
+                        <select id="debt-filter-month" onchange="renderPaymentsSection()" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-bold text-slate-900">
+                            <option value="ALL">Tất cả 12 tháng</option>
+                            <option value="1">Tháng 1</option>
+                            <option value="2">Tháng 2</option>
+                            <option value="3">Tháng 3</option>
+                            <option value="4">Tháng 4</option>
+                            <option value="5">Tháng 5</option>
+                            <option value="6">Tháng 6</option>
+                            <option value="7">Tháng 7</option>
+                            <option value="8">Tháng 8</option>
+                            <option value="9">Tháng 9</option>
+                            <option value="10">Tháng 10</option>
+                            <option value="11">Tháng 11</option>
+                            <option value="12">Tháng 12</option>
+                        </select>
+                        <select id="debt-filter-status" onchange="renderPaymentsSection()" class="rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-sm font-bold text-slate-900">
+                            <option value="ALL">Tất cả trạng thái</option>
+                            <option value="DEBT">Đang còn nợ</option>
+                            <option value="PAID">Đã thu đủ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 4 Thẻ thống kê tài chính -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Tổng phải thu</p>
+                        <p id="stat-total-due" class="text-2xl font-extrabold text-slate-900 mt-1.5">0 đ</p>
+                    </div>
+                    <div class="rounded-2xl bg-white border border-emerald-200 p-5 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-emerald-600">Đã nhận (Chuyển khoản)</p>
+                        <p id="stat-paid-transfer" class="text-2xl font-extrabold text-emerald-600 mt-1.5">0 đ</p>
+                    </div>
+                    <div class="rounded-2xl bg-white border border-sky-200 p-5 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-sky-600">Đã nhận (Tiền mặt)</p>
+                        <p id="stat-paid-cash" class="text-2xl font-extrabold text-sky-600 mt-1.5">0 đ</p>
+                    </div>
+                    <div class="rounded-2xl bg-white border border-rose-200 p-5 shadow-sm">
+                        <p class="text-xs font-bold uppercase tracking-wider text-rose-600">Tổng công nợ còn thiếu</p>
+                        <p id="stat-total-debt" class="text-2xl font-extrabold text-rose-600 mt-1.5">0 đ</p>
+                    </div>
+                </div>
+
+                <!-- Bảng chi tiết tiền nhận & công nợ -->
+                <div class="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-extrabold text-slate-900">Bảng theo dõi tiền nhận &amp; công nợ các phòng</h4>
+                        <span class="text-xs text-slate-500">Mọi thay đổi được tự động lưu và đồng bộ giữa các máy</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                                    <th class="py-3 px-4 font-bold">Tháng</th>
+                                    <th class="py-3 px-4 font-bold">Phòng / Khách thuê</th>
+                                    <th class="py-3 px-4 font-bold">Tổng phải thu</th>
+                                    <th class="py-3 px-4 font-bold">Tiền đã nhận</th>
+                                    <th class="py-3 px-4 font-bold">Còn nợ</th>
+                                    <th class="py-3 px-4 font-bold">Hình thức nhận</th>
+                                    <th class="py-3 px-4 font-bold">Ghi chú</th>
+                                    <th class="py-3 px-4 font-bold text-right">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payments-table-body" class="divide-y divide-slate-100">
+                                <!-- Dữ liệu công nợ -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL ĐỔI MÃ PIN ==================== -->
+    <div id="change-pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-white p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Đổi Mã PIN Gia Đình</h3>
+                <button type="button" onclick="closePinModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">✕</button>
+            </div>
+            <form onsubmit="saveChangedPin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Mã PIN hiện tại</label>
+                    <input id="current-pin-field" type="password" inputmode="numeric" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Mã PIN mới (4–8 số)</label>
+                    <input id="new-pin-field" type="password" inputmode="numeric" minlength="4" maxlength="8" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm">
+                </div>
+                <p id="pin-modal-error" class="hidden text-xs font-semibold text-rose-600"></p>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePinModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Hủy</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold">Lưu Mã PIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LINK CHIA SẺ CHO CÁC MÁY KHÁC ==================== -->
+    <div id="share-link-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-slate-900">Link Mở Trên Máy Khác</h3>
+                <button type="button" onclick="closeShareLinkModal()" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200">✕</button>
+            </div>
+            <p class="text-xs text-slate-500">Gửi đường dẫn bên dưới cho điện thoại hoặc máy tính khác để cùng dùng chung dữ liệu Phòng Trọ Gia Đình:</p>
+            <input
+                id="share-url-input"
+                type="text"
+                readonly
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-slate-800"
+            >
+            <p id="share-local-warning" class="hidden text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1">
+                <span class="block font-bold">Đang mở dạng tệp máy tính (file://) nên máy khác chưa mở trực tiếp được.</span>
+                <span class="block font-normal">Để có link gửi cho điện thoại/máy tính khác: kéo thả file HTML này lên <strong>app.netlify.com/drop</strong> hoặc <strong>GitHub Pages</strong> để nhận link <strong>https://...</strong> là các máy tự động đồng bộ cùng dữ liệu.</span>
+            </p>
+            <p id="share-copied-msg" class="hidden text-xs font-bold text-emerald-600">Đã sao chép link vào bộ nhớ tạm!</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeShareLinkModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Đóng</button>
+                <button type="button" onclick="copyShareUrl()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-sm font-extrabold">Sao chép link</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            collection,
+            doc,
+            setDoc,
+            onSnapshot
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Cấu hình Firebase Cloud của gia đình (tự động đồng bộ nhiều máy)
+        const FAMILY_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBnTB96mK7mYDO11qKvLgnxoEX1vGtx2bA",
+            authDomain: "giadinh-d04d2.firebaseapp.com",
+            projectId: "giadinh-d04d2",
+            storageBucket: "giadinh-d04d2.firebasestorage.app",
+            messagingSenderId: "893011415672",
+            appId: "1:893011415672:web:97607e8eb484566a85d38d",
+            measurementId: "G-LJER10XDT9"
+        };
+
+        const APP_NAMESPACE = "giadinh-d04d2-phongtro";
+        const YEAR_START = 2027;
+        const YEAR_END = 2100;
+        const TOTAL_ROOMS = 5;
+
+        let db = null;
+        let auth = null;
+        let cloudReady = false;
+        let currentPin = "1234";
+        let currentYear = 2027;
+        let currentMonth = 1;
+        let isFixedDataUnlocked = false;
+
+        // Bộ nhớ dữ liệu các tháng đồng bộ từ Firestore: key = "2027-01"
+        let recordsByMonth = {};
+        let autoSaveTimer = null;
+
+        // Dữ liệu gốc chuẩn theo bảng Excel của gia đình (cuối năm 2026)
+        const BASE_ROOM_PRESETS = [
+            { roomNumber: 1, roomName: "Phòng 1", rentFee: 1100000, extraFee: 30000, elecOld: 1793, waterOld: 223, oldDebt: 0 },
+            { roomNumber: 2, roomName: "Phòng 2", rentFee: 1200000, extraFee: 30000, elecOld: 4755, waterOld: 674, oldDebt: 2988600 },
+            { roomNumber: 3, roomName: "Phòng 3", rentFee: 1200000, extraFee: 30000, elecOld: 7057, waterOld: 175, oldDebt: 0 },
+            { roomNumber: 4, roomName: "Phòng 4", rentFee: 1200000, extraFee: 30000, elecOld: 9791, waterOld: 650, oldDebt: 0 },
+            { roomNumber: 5, roomName: "Phòng 5", rentFee: 1200000, extraFee: 30000, elecOld: 3379, waterOld: 398, oldDebt: 0 }
+        ];
+
+        // ==================== TIỆN ÍCH CHUNG ====================
+        function formatMoney(amount) {
+            return (Number(amount) || 0).toLocaleString("vi-VN") + " đ";
+        }
+
+        function esc(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function buildMonthKey(year, month) {
+            return `${year}-${String(month).padStart(2, "0")}`;
+        }
+
+        function makeDefaultRooms() {
+            return BASE_ROOM_PRESETS.map((preset) => ({
+                roomNumber: preset.roomNumber,
+                roomName: preset.roomName,
+                tenantName: "",
+                rentFee: preset.rentFee,
+                elecOld: preset.elecOld,
+                elecNew: 0,
+                waterOld: preset.waterOld,
+                waterNew: 0,
+                extraFee: preset.extraFee,
+                oldDebt: preset.oldDebt,
+                paidAmount: 0,
+                paymentMethod: "Chuyển khoản",
+                note: ""
+            }));
+        }
+
+        function findLatestAvailableRecordBefore(targetYear, targetMonth) {
+            const targetIdx = targetYear * 12 + targetMonth;
+            let bestBefore = null;
+            let bestBeforeIdx = -1;
+            let bestAny = null;
+            let bestAnyIdx = -1;
+
+            Object.keys(recordsByMonth).forEach((k) => {
+                const rec = recordsByMonth[k];
+                const y = Number(rec?.year || k.split("-")[0]);
+                const m = Number(rec?.month || k.split("-")[1]);
+                if (!y || !m) return;
+                const idx = y * 12 + m;
+
+                if (idx < targetIdx && idx > bestBeforeIdx) {
+                    bestBeforeIdx = idx;
+                    bestBefore = rec;
+                }
+                if (idx > bestAnyIdx) {
+                    bestAnyIdx = idx;
+                    bestAny = rec;
+                }
+            });
+
+            return bestBefore || bestAny;
+        }
+
+        function calculateRoomBill(room, elecUnitPrice, waterUnitPrice) {
+            const elecOld = Number(room?.elecOld) || 0;
+            const elecNew = Number(room?.elecNew) || 0;
+            const waterOld = Number(room?.waterOld) || 0;
+            const waterNew = Number(room?.waterNew) || 0;
+            const rentFee = Number(room?.rentFee ?? room?.rent) || 0;
+            const extraFee = Number(room?.extraFee) || 0;
+            const oldDebt = Number(room?.oldDebt) || 0;
+
+            const elecUsed = elecNew >= elecOld ? elecNew - elecOld : 0;
+            const waterUsed = waterNew >= waterOld ? waterNew - waterOld : 0;
+            const elecCost = elecUsed * (Number(elecUnitPrice) || 0);
+            const waterCost = waterUsed * (Number(waterUnitPrice) || 0);
+            const monthCharge = rentFee + elecCost + waterCost + extraFee;
+            const totalBill = monthCharge + oldDebt;
+            const paid = Number(room?.paidAmount) || 0;
+            const debt = Math.max(0, totalBill - paid);
+
+            return {
+                elecUsed,
+                waterUsed,
+                elecCost,
+                waterCost,
+                monthCharge,
+                oldDebt,
+                totalBill,
+                paid,
+                debt
+            };
+        }
+
+        function getMonthData(year, month) {
+            const key = buildMonthKey(year, month);
+            const existing = recordsByMonth[key];
+            const baseDefaults = makeDefaultRooms();
+            const prevTemplate = findLatestAvailableRecordBefore(year, month);
+
+            if (!existing) {
+                if (prevTemplate && Array.isArray(prevTemplate.rooms)) {
+                    const isPrevMonth = (Number(prevTemplate.year) * 12 + Number(prevTemplate.month)) < (year * 12 + month);
+                    const tElec = Number(prevTemplate.elecUnitPrice ?? prevTemplate.elecPrice ?? 3500) || 3500;
+                    const tWater = Number(prevTemplate.waterUnitPrice ?? prevTemplate.waterPrice ?? 14000) || 14000;
+
+                    return {
+                        year,
+                        month,
+                        elecUnitPrice: tElec,
+                        waterUnitPrice: tWater,
+                        rooms: baseDefaults.map((defRoom, idx) => {
+                            const tr = prevTemplate.rooms[idx] || {};
+                            const prevCalc = calculateRoomBill(tr, tElec, tWater);
+                            const inheritedElecOld = isPrevMonth
+                                ? ((Number(tr.elecNew) || 0) > 0 ? Number(tr.elecNew) : (Number(tr.elecOld) || defRoom.elecOld))
+                                : defRoom.elecOld;
+                            const inheritedWaterOld = isPrevMonth
+                                ? ((Number(tr.waterNew) || 0) > 0 ? Number(tr.waterNew) : (Number(tr.waterOld) || defRoom.waterOld))
+                                : defRoom.waterOld;
+
+                            return {
+                                roomNumber: idx + 1,
+                                roomName: tr.roomName || defRoom.roomName,
+                                tenantName: tr.tenantName || "",
+                                rentFee: Number(tr.rentFee ?? tr.rent ?? defRoom.rentFee),
+                                elecOld: inheritedElecOld,
+                                elecNew: 0,
+                                waterOld: inheritedWaterOld,
+                                waterNew: 0,
+                                extraFee: Number(tr.extraFee ?? defRoom.extraFee),
+                                oldDebt: isPrevMonth ? prevCalc.debt : defRoom.oldDebt,
+                                paidAmount: 0,
+                                paymentMethod: tr.paymentMethod || "Chuyển khoản",
+                                note: ""
+                            };
+                        })
+                    };
+                }
+                return {
+                    year,
+                    month,
+                    elecUnitPrice: 3500,
+                    waterUnitPrice: 14000,
+                    rooms: baseDefaults
+                };
+            }
+
+            const tPrevElec = Number(prevTemplate?.elecUnitPrice ?? prevTemplate?.elecPrice ?? 3500) || 3500;
+            const tPrevWater = Number(prevTemplate?.waterUnitPrice ?? prevTemplate?.waterPrice ?? 14000) || 14000;
+
+            const rooms = baseDefaults.map((defRoom, idx) => {
+                const r = Array.isArray(existing.rooms) ? existing.rooms[idx] : null;
+                const tr = (prevTemplate && Array.isArray(prevTemplate.rooms)) ? prevTemplate.rooms[idx] : null;
+                const prevCalc = tr ? calculateRoomBill(tr, tPrevElec, tPrevWater) : null;
+
+                let elecOldVal = Number(r?.elecOld ?? defRoom.elecOld);
+                let waterOldVal = Number(r?.waterOld ?? defRoom.waterOld);
+                let oldDebtVal = Number(r?.oldDebt ?? 0) || 0;
+
+                if (tr && (Number(r?.elecNew) || 0) === 0 && (Number(tr.elecNew) || 0) > 0) {
+                    elecOldVal = Number(tr.elecNew);
+                }
+                if (tr && (Number(r?.waterNew) || 0) === 0 && (Number(tr.waterNew) || 0) > 0) {
+                    waterOldVal = Number(tr.waterNew);
+                }
+                if (prevCalc && (Number(r?.paidAmount) || 0) === 0 && (Number(r?.elecNew) || 0) === 0 && (Number(r?.waterNew) || 0) === 0) {
+                    oldDebtVal = prevCalc.debt;
+                }
+
+                return {
+                    roomNumber: idx + 1,
+                    roomName: r?.roomName || defRoom.roomName,
+                    tenantName: r?.tenantName || "",
+                    rentFee: Number(r?.rentFee ?? r?.rent ?? defRoom.rentFee),
+                    elecOld: elecOldVal,
+                    elecNew: Number(r?.elecNew ?? 0) || 0,
+                    waterOld: waterOldVal,
+                    waterNew: Number(r?.waterNew ?? 0) || 0,
+                    extraFee: Number(r?.extraFee ?? defRoom.extraFee),
+                    oldDebt: oldDebtVal,
+                    paidAmount: Number(r?.paidAmount ?? 0) || 0,
+                    paymentMethod: r?.paymentMethod || "Chuyển khoản",
+                    note: r?.note || ""
+                };
+            });
+
+            return {
+                year,
+                month,
+                elecUnitPrice: Number(existing.elecUnitPrice ?? existing.elecPrice ?? 3500) || 3500,
+                waterUnitPrice: Number(existing.waterUnitPrice ?? existing.waterPrice ?? 14000) || 14000,
+                rooms
+            };
+        }
+
+        function setStatusBanner(message, isError = false) {
+            const textEl = document.getElementById("status-bar-text");
+            const timeEl = document.getElementById("last-sync-time");
+            if (textEl) {
+                textEl.textContent = message;
+                textEl.className = isError ? "font-semibold text-rose-600" : "text-slate-600";
+            }
+            if (timeEl) {
+                const now = new Date();
+                timeEl.textContent = "Cập nhật lúc " + now.toLocaleTimeString("vi-VN");
+            }
+        }
+
+        function updateSyncIndicators(label, state) {
+            const loginDot = document.getElementById("login-sync-dot");
+            const loginLabel = document.getElementById("login-sync-label");
+            const loginPill = document.getElementById("login-sync-pill");
+            const headerDot = document.getElementById("header-sync-dot");
+            const headerLabel = document.getElementById("header-sync-label");
+
+            if (loginLabel) loginLabel.textContent = label;
+            if (headerLabel) headerLabel.textContent = label;
+
+            if (state === "ok") {
+                if (loginDot) loginDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+                if (loginPill) loginPill.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+                if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                if (headerLabel) headerLabel.className = "text-xs font-medium text-emerald-300";
+            } else if (state === "err") {
+                if (loginDot) loginDot.className = "w-2 h-2 rounded-full bg-rose-500";
+                if (loginPill) loginPill.className = "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200";
+                if (headerDot) headerDot.className = "w-2 h-2 rounded-full bg-rose-400";
+                if (headerLabel) headerLabel.className = "text-xs font-medium text-rose-300";
+            }
+        }
+
+        // ==================== ĐĂNG NHẬP & ĐỔI MÃ PIN ====================
+        function enterMainWorkspace() {
+            renderYearCards();
+            fillPaymentYearDropdown();
+            renderPaymentsSection();
+        }
+
+        window.openPinModal = function () {
+            const modal = document.getElementById("change-pin-modal");
+            const errEl = document.getElementById("pin-modal-error");
+            if (errEl) errEl.classList.add("hidden");
+            document.getElementById("current-pin-field").value = "";
+            document.getElementById("new-pin-field").value = "";
+            modal?.classList.remove("hidden");
+            modal?.classList.add("flex");
+        };
+
+        window.closePinModal = function () {
+            const modal = document.getElementById("change-pin-modal");
+            modal?.classList.add("hidden");
+            modal?.classList.remove("flex");
+        };
+
+        window.saveChangedPin = async function (event) {
+            event.preventDefault();
+            const oldVal = document.getElementById("current-pin-field")?.value.trim();
+            const newVal = document.getElementById("new-pin-field")?.value.trim();
+            const errEl = document.getElementById("pin-modal-error");
+
+            if (oldVal !== currentPin) {
+                errEl.textContent = "Mã PIN hiện tại không đúng!";
+                errEl.classList.remove("hidden");
+                return;
+            }
+            if (!newVal || newVal.length < 4) {
+                errEl.textContent = "Mã PIN mới phải có ít nhất 4 ký tự!";
+                errEl.classList.remove("hidden");
+                return;
+            }
+
+            currentPin = newVal;
+            closePinModal();
+            setStatusBanner("Đã đổi Mã PIN và đồng bộ lên Cloud cho tất cả máy!");
+
+            if (db && cloudReady) {
+                try {
+                    const secRef = doc(db, "artifacts", APP_NAMESPACE, "public", "data", "settings", "security");
+                    await setDoc(secRef, { pin: currentPin, updatedAt: Date.now() }, { merge: true });
+                } catch (err) {
+                    setStatusBanner("Lỗi lưu Mã PIN lên Cloud: " + (err?.message || ""), true);
+                }
+            }
+        };
+
+        // ==================== LINK CHIA SẺ CHO CÁC MÁY KHÁC ====================
+        window.openShareLinkModal = function () {
+            const modal = document.getElementById("share-link-modal");
+            const input = document.getElementById("share-url-input");
+            const warn = document.getElementById("share-local-warning");
+            const copiedMsg = document.getElementById("share-copied-msg");
+            const currentUrl = window.location.href || "";
+
+            if (input) input.value = currentUrl;
+            if (copiedMsg) copiedMsg.classList.add("hidden");
+            if (warn) {
+                if (currentUrl.startsWith("file://")) {
+                    warn.classList.remove("hidden");
+                } else {
+                    warn.classList.add("hidden");
+                }
+            }
+
+            modal?.classList.remove("hidden");
+            modal?.classList.add("flex");
+        };
+
+        window.closeShareLinkModal = function () {
+            const modal = document.getElementById("share-link-modal");
+            modal?.classList.add("hidden");
+            modal?.classList.remove("flex");
+        };
+
+        window.copyShareUrl = function () {
+            const input = document.getElementById("share-url-input");
+            const copiedMsg = document.getElementById("share-copied-msg");
+            if (!input) return;
+            input.select();
+            input.setSelectionRange(0, input.value.length);
+            try {
+                document.execCommand("copy");
+            } catch (_) {}
+            if (copiedMsg) copiedMsg.classList.remove("hidden");
+        };
+
+        // ==================== CHUYỂN ĐỔI GIỮA 2 CHỨC NĂNG CHÍNH ====================
+        window.switchMainSection = function (sectionName) {
+            const tabRooms = document.getElementById("nav-tab-rooms");
+            const tabPayments = document.getElementById("nav-tab-payments");
+            const secRooms = document.getElementById("section-rooms");
+            const secPayments = document.getElementById("section-payments");
+
+            const activeCls = "py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/20";
+            const inactiveCls = "py-3.5 px-5 rounded-2xl font-bold text-sm sm:text-base flex items-center justify-center gap-2.5 transition bg-[#243044] hover:bg-[#2d3b54] text-slate-200 border border-slate-700/70";
+
+            if (sectionName === "rooms") {
+                tabRooms.className = activeCls;
+                tabPayments.className = inactiveCls;
+                secRooms.classList.remove("hidden");
+                secPayments.classList.add("hidden");
+                renderYearCards();
+            } else {
+                tabRooms.className = inactiveCls;
+                tabPayments.className = activeCls;
+                secRooms.classList.add("hidden");
+                secPayments.classList.remove("hidden");
+                fillPaymentYearDropdown();
+                renderPaymentsSection();
+            }
+        };
+
+        // ==================== CHỨC NĂNG 1: QUẢN LÝ TIỀN PHÒNG (2027 - 2100) ====================
+        function countEnteredMonthsForYear(year) {
+            let count = 0;
+            for (let m = 1; m <= 12; m++) {
+                const rec = recordsByMonth[buildMonthKey(year, m)];
+                if (rec && Array.isArray(rec.rooms)) {
+                    const hasData = rec.rooms.some(
+                        (r) =>
+                            (Number(r?.elecNew) || 0) > 0 ||
+                            (Number(r?.waterNew) || 0) > 0 ||
+                            (Number(r?.paidAmount) || 0) > 0
+                    );
+                    if (hasData) count++;
+                }
+            }
+            return count;
+        }
+
+        window.renderYearCards = function () {
+            const grid = document.getElementById("year-cards-grid");
+            if (!grid) return;
+
+            const query = (document.getElementById("search-year-box")?.value || "").trim();
+            const cardsHtml = [];
+
+            for (let y = YEAR_START; y <= YEAR_END; y++) {
+                if (query && !String(y).includes(query)) continue;
+                const filledCount = countEnteredMonthsForYear(y);
+
+                cardsHtml.push(`
+                    <button
+                        type="button"
+                        onclick="openYearWorkspace(${y})"
+                        class="group rounded-2xl bg-white hover:bg-amber-50/70 border ${
+                            filledCount > 0 ? "border-amber-400 shadow-sm" : "border-slate-200/90"
+                        } hover:border-amber-500 p-4 text-center transition shadow-sm hover:shadow-md flex flex-col items-center justify-center gap-1"
+                    >
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 group-hover:text-amber-600">NĂM</span>
+                        <span class="text-2xl font-extrabold text-slate-900">${y}</span>
+                        <span class="text-xs font-medium ${
+                            filledCount > 0 ? "text-emerald-600 font-semibold" : "text-slate-400"
+                        }">
+                            ${filledCount > 0 ? `Đã nhập ${filledCount}/12 tháng` : "Chưa nhập"}
+                        </span>
+                    </button>
+                `);
+            }
+
+            grid.innerHTML = cardsHtml.length
+                ? cardsHtml.join("")
+                : `<div class="col-span-full text-center py-10 text-sm text-slate-400">Không tìm thấy năm phù hợp từ 2027 đến 2100.</div>`;
+        };
+
+        window.openYearWorkspace = function (year) {
+            currentYear = Number(year) || YEAR_START;
+            currentMonth = 1;
+            isFixedDataUnlocked = false;
+            document.getElementById("view-year-picker")?.classList.add("hidden");
+            document.getElementById("view-month-editor")?.classList.remove("hidden");
+            renderMonthEditor();
+        };
+
+        window.returnToYearPicker = function () {
+            isFixedDataUnlocked = false;
+            document.getElementById("view-month-editor")?.classList.add("hidden");
+            document.getElementById("view-year-picker")?.classList.remove("hidden");
+            renderYearCards();
+        };
+
+        window.selectEditorMonth = function (month) {
+            currentMonth = Number(month) || 1;
+            isFixedDataUnlocked = false;
+            renderMonthEditor();
+        };
+
+        window.toggleFixedDataLock = function () {
+            isFixedDataUnlocked = !isFixedDataUnlocked;
+            renderMonthEditor();
+            if (isFixedDataUnlocked) {
+                setStatusBanner("Đã MỞ KHÓA dữ liệu cố định từ Tháng " + currentMonth + "/" + currentYear + " trở đi (các tháng trước giữ nguyên lịch sử).");
+            } else {
+                setStatusBanner("Đã KHÓA dữ liệu cố định (Tiền phòng, Tiền rác, Đơn giá điện/nước).");
+            }
+        };
+
+        function updateFixedLockUI() {
+            const btn = document.getElementById("btn-toggle-fixed-lock");
+            const icon = document.getElementById("fixed-lock-icon");
+            const text = document.getElementById("fixed-lock-text");
+            const elecInp = document.getElementById("unit-elec-input");
+            const waterInp = document.getElementById("unit-water-input");
+
+            if (elecInp) elecInp.disabled = !isFixedDataUnlocked;
+            if (waterInp) waterInp.disabled = !isFixedDataUnlocked;
+
+            if (btn && icon && text) {
+                if (isFixedDataUnlocked) {
+                    btn.className = "px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5";
+                    icon.textContent = "🔓";
+                    text.textContent = "Đang mở khóa (Bấm để khóa lại)";
+                } else {
+                    btn.className = "px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5";
+                    icon.textContent = "🔒";
+                    text.textContent = "Mở khóa dữ liệu cố định";
+                }
+            }
+        }
+
+        function renderMonthEditor() {
+            document.getElementById("active-year-text").textContent = String(currentYear);
+            document.getElementById("active-month-text").textContent = String(currentMonth);
+            document.getElementById("month-bar-year").textContent = String(currentYear);
+            document.getElementById("summary-month-num").textContent = String(currentMonth);
+            updateFixedLockUI();
+
+            // Render 12 nút tháng
+            const monthGrid = document.getElementById("month-buttons-grid");
+            if (monthGrid) {
+                const btns = [];
+                for (let m = 1; m <= 12; m++) {
+                    const isSelected = m === currentMonth;
+                    const rec = recordsByMonth[buildMonthKey(currentYear, m)];
+                    const hasData = rec && Array.isArray(rec.rooms) && rec.rooms.some((r) => (Number(r?.elecNew) || 0) > 0 || (Number(r?.waterNew) || 0) > 0);
+
+                    btns.push(`
+                        <button
+                            type="button"
+                            onclick="selectEditorMonth(${m})"
+                            class="py-2.5 px-2 rounded-xl text-xs font-bold transition border ${
+                                isSelected
+                                    ? "bg-amber-500 text-slate-950 border-amber-500 shadow"
+                                    : hasData
+                                    ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                    : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
+                            }"
+                        >
+                            Tháng ${m}
+                        </button>
+                    `);
+                }
+                monthGrid.innerHTML = btns.join("");
+            }
+
+            const data = getMonthData(currentYear, currentMonth);
+            document.getElementById("unit-elec-input").value = data.elecUnitPrice;
+            document.getElementById("unit-water-input").value = data.waterUnitPrice;
+
+            renderFiveRoomCards(data);
+        }
+
+        function renderFiveRoomCards(data) {
+            const container = document.getElementById("rooms-list-container");
+            if (!container) return;
+
+            let grandTotal = 0;
+
+            container.innerHTML = data.rooms
+                .map((room, idx) => {
+                    const { elecUsed, waterUsed, elecCost, waterCost, monthCharge, oldDebt, totalBill, paid, debt } = calculateRoomBill(
+                        room,
+                        data.elecUnitPrice,
+                        data.waterUnitPrice
+                    );
+                    grandTotal += totalBill;
+                    const isCleared = totalBill > 0 && debt === 0;
+                    const fixedDisabledAttr = isFixedDataUnlocked ? "" : "disabled";
+                    const fixedInputCls = isFixedDataUnlocked
+                        ? "w-full rounded-xl border border-amber-400 bg-white px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                        : "w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed px-2.5 py-2 text-xs sm:text-sm font-bold";
+
+                    return `
+                        <div class="rounded-2xl bg-white border ${
+                            isCleared ? "border-emerald-300" : "border-slate-200"
+                        } p-5 shadow-sm space-y-4">
+                            <!-- Tiêu đề phòng -->
+                            <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-8 h-8 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow-sm">
+                                        ${idx + 1}
+                                    </span>
+                                    <input
+                                        type="text"
+                                        value="${esc(room.roomName)}"
+                                        onchange="onRoomFieldEdit(${idx}, 'roomName', this.value)"
+                                        class="font-extrabold text-base text-slate-900 bg-transparent border-b border-transparent focus:border-amber-500 focus:outline-none w-32"
+                                    >
+                                </div>
+                                <span class="px-3 py-1 rounded-full text-xs font-bold ${
+                                    isCleared
+                                        ? "bg-emerald-100 text-emerald-700"
+                                        : paid > 0
+                                        ? "bg-amber-100 text-amber-800"
+                                        : "bg-slate-100 text-slate-600"
+                                }">
+                                    ${isCleared ? "✓ Đã thu đủ" : paid > 0 ? "Còn nợ " + formatMoney(debt) : "Chưa thu"}
+                                </span>
+                            </div>
+
+                            <!-- Khách thuê, Tiền phòng (khóa), Tiền rác (khóa), Nợ cũ -->
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+                                <div>
+                                    <label class="block font-semibold text-slate-500 mb-1">Người thuê</label>
+                                    <input
+                                        type="text"
+                                        placeholder="Tên khách"
+                                        value="${esc(room.tenantName)}"
+                                        onchange="onRoomFieldEdit(${idx}, 'tenantName', this.value)"
+                                        class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs sm:text-sm text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-500 mb-1">${isFixedDataUnlocked ? "🔓" : "🔒"} Tiền phòng (đ)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="50000"
+                                        value="${room.rentFee}"
+                                        ${fixedDisabledAttr}
+                                        onchange="onRoomFieldEdit(${idx}, 'rentFee', Number(this.value))"
+                                        class="${fixedInputCls}"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-slate-500 mb-1">${isFixedDataUnlocked ? "🔓" : "🔒"} Tiền rác (đ)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="5000"
+                                        value="${room.extraFee}"
+                                        ${fixedDisabledAttr}
+                                        onchange="onRoomFieldEdit(${idx}, 'extraFee', Number(this.value))"
+                                        class="${fixedInputCls}"
+                                    >
+                                </div>
+                                <div>
+                                    <label class="block font-semibold text-rose-600 mb-1">Nợ cũ (đ)</label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="10000"
+                                        value="${oldDebt}"
+                                        onchange="onRoomFieldEdit(${idx}, 'oldDebt', Number(this.value))"
+                                        class="w-full rounded-xl border border-rose-200 bg-rose-50/60 px-2.5 py-2 text-xs sm:text-sm font-bold text-rose-700 focus:bg-white focus:border-rose-500 focus:outline-none"
+                                    >
+                                </div>
+                            </div>
+
+                            <!-- Chỉ số điện -->
+                            <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-3 space-y-2">
+                                <div class="flex items-center justify-between text-xs font-bold text-amber-900">
+                                    <span>⚡ Tiền điện (${elecUsed} kWh)</span>
+                                    <span>${formatMoney(elecCost)}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-500 mb-0.5">Điện cũ (kWh)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value="${room.elecOld}"
+                                            onchange="onRoomFieldEdit(${idx}, 'elecOld', Number(this.value))"
+                                            class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-500 mb-0.5">Điện mới (kWh)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value="${room.elecNew}"
+                                            onchange="onRoomFieldEdit(${idx}, 'elecNew', Number(this.value))"
+                                            class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900"
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Chỉ số nước -->
+                            <div class="rounded-xl bg-sky-50/70 border border-sky-200/80 p-3 space-y-2">
+                                <div class="flex items-center justify-between text-xs font-bold text-sky-900">
+                                    <span>💧 Tiền nước (${waterUsed} m³)</span>
+                                    <span>${formatMoney(waterCost)}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-500 mb-0.5">Nước cũ (m³)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value="${room.waterOld}"
+                                            onchange="onRoomFieldEdit(${idx}, 'waterOld', Number(this.value))"
+                                            class="w-full rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-500 mb-0.5">Nước mới (m³)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            value="${room.waterNew}"
+                                            onchange="onRoomFieldEdit(${idx}, 'waterNew', Number(this.value))"
+                                            class="w-full rounded-lg border border-sky-200 bg-white px-2.5 py-1.5 text-sm font-bold text-slate-900"
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Tổng cộng & Đã thu -->
+                            <div class="rounded-xl bg-slate-900 text-white p-3.5 space-y-2.5">
+                                <div class="flex items-center justify-between text-xs text-slate-300">
+                                    <span>Tổng phát sinh tháng này:</span>
+                                    <span class="font-bold text-white">${formatMoney(monthCharge)}</span>
+                                </div>
+                                <div class="flex items-center justify-between text-sm font-extrabold border-t border-slate-700 pt-2">
+                                    <span class="text-amber-400">TỔNG PHẢI TRẢ:</span>
+                                    <span class="text-lg text-amber-300">${formatMoney(totalBill)}</span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2 pt-1">
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Khách đã trả (đ)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            step="50000"
+                                            value="${paid}"
+                                            onchange="onRoomFieldEdit(${idx}, 'paidAmount', Number(this.value))"
+                                            class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-sm font-bold text-emerald-400 focus:outline-none focus:border-emerald-400"
+                                        >
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] text-slate-400 mb-1">Hình thức thanh toán</label>
+                                        <select
+                                            onchange="onRoomFieldEdit(${idx}, 'paymentMethod', this.value)"
+                                            class="w-full rounded-lg bg-slate-800 border border-slate-700 px-2.5 py-1.5 text-xs sm:text-sm font-semibold text-white focus:outline-none"
+                                        >
+                                            <option value="Chuyển khoản" ${room.paymentMethod !== "Tiền mặt" ? "selected" : ""}>Chuyển khoản</option>
+                                            <option value="Tiền mặt" ${room.paymentMethod === "Tiền mặt" ? "selected" : ""}>Tiền mặt</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join("");
+
+            const sumMoneyEl = document.getElementById("summary-month-money");
+            if (sumMoneyEl) sumMoneyEl.textContent = formatMoney(grandTotal);
+        }
+
+        // Lưu 1 tháng lên Cloud Firestore
+        async function persistMonthToFirestore(data) {
+            if (!db || !cloudReady) return;
+            const key = buildMonthKey(data.year, data.month);
+            const docRef = doc(db, "artifacts", APP_NAMESPACE, "public", "data", "monthly_records", key);
+            await setDoc(docRef, {
+                ...data,
+                updatedAt: Date.now()
+            });
+        }
+
+        function scheduleAutoCloudSave(data) {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(async () => {
+                try {
+                    await persistMonthToFirestore(data);
+                    setStatusBanner(`Đã tự động đồng bộ Tháng ${data.month}/${data.year} lên Cloud.`);
+                } catch (err) {
+                    setStatusBanner("Lỗi tự động lưu Cloud: " + (err?.message || ""), true);
+                }
+            }, 600);
+        }
+
+        // Lan truyền thay đổi dữ liệu cố định chỉ cho các tháng TỪ tháng đang sửa TRỞ VỀ SAU, tuyệt đối giữ nguyên các tháng trước đó
+        async function propagateFixedSettingsForward(fromYear, fromMonth, sourceData) {
+            const pivotIdx = fromYear * 12 + fromMonth;
+            const updatedFutureKeys = [];
+
+            Object.keys(recordsByMonth).forEach((k) => {
+                const rec = recordsByMonth[k];
+                const y = Number(rec?.year || k.split("-")[0]);
+                const m = Number(rec?.month || k.split("-")[1]);
+                const idx = y * 12 + m;
+
+                if (idx > pivotIdx && Array.isArray(rec?.rooms)) {
+                    rec.elecUnitPrice = sourceData.elecUnitPrice;
+                    rec.waterUnitPrice = sourceData.waterUnitPrice;
+                    rec.rooms = rec.rooms.map((r, rIdx) => {
+                        const srcRoom = sourceData.rooms[rIdx];
+                        if (!srcRoom) return r;
+                        return {
+                            ...r,
+                            roomName: srcRoom.roomName,
+                            rentFee: srcRoom.rentFee,
+                            extraFee: srcRoom.extraFee
+                        };
+                    });
+                    recordsByMonth[k] = rec;
+                    updatedFutureKeys.push(k);
+                }
+            });
+
+            if (updatedFutureKeys.length > 0 && db && cloudReady) {
+                for (const k of updatedFutureKeys) {
+                    await persistMonthToFirestore(recordsByMonth[k]);
+                }
+            }
+        }
+
+        window.onRoomFieldEdit = async function (roomIdx, field, value) {
+            const isFixedField = field === "rentFee" || field === "extraFee" || field === "roomName";
+            if ((field === "rentFee" || field === "extraFee") && !isFixedDataUnlocked) {
+                return;
+            }
+            const key = buildMonthKey(currentYear, currentMonth);
+            const data = getMonthData(currentYear, currentMonth);
+            if (data.rooms[roomIdx]) {
+                data.rooms[roomIdx][field] = value;
+            }
+            recordsByMonth[key] = data;
+            renderFiveRoomCards(data);
+            scheduleAutoCloudSave(data);
+
+            if (isFixedField) {
+                await propagateFixedSettingsForward(currentYear, currentMonth, data);
+                setStatusBanner("Đã cập nhật dữ liệu cố định cho Tháng " + currentMonth + "/" + currentYear + " và các tháng sau (các tháng trước giữ nguyên).");
+            }
+        };
+
+        window.onUnitPriceChange = async function () {
+            if (!isFixedDataUnlocked) return;
+            const key = buildMonthKey(currentYear, currentMonth);
+            const data = getMonthData(currentYear, currentMonth);
+            data.elecUnitPrice = Number(document.getElementById("unit-elec-input")?.value) || 0;
+            data.waterUnitPrice = Number(document.getElementById("unit-water-input")?.value) || 0;
+            recordsByMonth[key] = data;
+            renderFiveRoomCards(data);
+            scheduleAutoCloudSave(data);
+            await propagateFixedSettingsForward(currentYear, currentMonth, data);
+            setStatusBanner("Đã cập nhật đơn giá điện/nước cho Tháng " + currentMonth + "/" + currentYear + " và các tháng sau (các tháng trước giữ nguyên).");
+        };
+
+        // Vẽ và tải về 1 ảnh phiếu thu PNG chi tiết cho từng phòng
+        function generateAndDownloadRoomReceiptPng(data, room, roomIdx) {
+            try {
+                const calc = calculateRoomBill(room, data.elecUnitPrice, data.waterUnitPrice);
+                const canvas = document.createElement("canvas");
+                const width = 820;
+                const height = 1040;
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext("2d");
+
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, width, height);
+
+                ctx.strokeStyle = "#cbd5e1";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(18, 18, width - 36, height - 36);
+
+                ctx.fillStyle = "#141c2b";
+                ctx.fillRect(18, 18, width - 36, 128);
+
+                ctx.fillStyle = "#f59e0b";
+                ctx.font = "bold 28px Inter, Arial, sans-serif";
+                ctx.fillText("PHIẾU BÁO TIỀN PHÒNG TRỌ (RECEIPT)", 48, 68);
+
+                ctx.fillStyle = "#ffffff";
+                ctx.font = "bold 21px Inter, Arial, sans-serif";
+                ctx.fillText("Kỳ thanh toán: Tháng " + String(data.month).padStart(2, "0") + "." + data.year + "  |  " + room.roomName.toUpperCase(), 48, 106);
+
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "16px Inter, Arial, sans-serif";
+                ctx.fillText(
+                    "Khách thuê: " + (room.tenantName ? room.tenantName : "........................................") + "   •   Ngày lập: " + new Date().toLocaleDateString("vi-VN"),
+                    48,
+                    133
+                );
+
+                const rows = [
+                    { label: "Tháng thu tiền", value: "Tháng " + String(data.month).padStart(2, "0") + "." + data.year, bg: "#f8fafc" },
+                    { label: "Phòng", value: room.roomName, bg: "#ffffff", bold: true },
+                    { label: "Điện cũ (kWh)", value: (Number(room.elecOld) || 0).toLocaleString("vi-VN"), bg: "#fffbeb" },
+                    { label: "Điện mới (kWh)", value: (Number(room.elecNew) || 0).toLocaleString("vi-VN"), bg: "#fffbeb" },
+                    { label: "Tiêu thụ điện (kWh)", value: calc.elecUsed.toLocaleString("vi-VN") + " kWh", bg: "#fef3c7", bold: true },
+                    { label: "Giá điện (VNĐ/kWh)", value: formatMoney(data.elecUnitPrice), bg: "#ffffff" },
+                    { label: "Tổng tiền điện (VNĐ)", value: formatMoney(calc.elecCost), bg: "#ffedd5", bold: true, color: "#9a3412" },
+                    { label: "Nước cũ (m³)", value: (Number(room.waterOld) || 0).toLocaleString("vi-VN"), bg: "#f0f9ff" },
+                    { label: "Nước mới (m³)", value: (Number(room.waterNew) || 0).toLocaleString("vi-VN"), bg: "#f0f9ff" },
+                    { label: "Tiêu thụ nước (m³)", value: calc.waterUsed.toLocaleString("vi-VN") + " m³", bg: "#e0f2fe", bold: true },
+                    { label: "Giá nước (VNĐ/m³)", value: formatMoney(data.waterUnitPrice), bg: "#ffffff" },
+                    { label: "Tổng tiền nước (VNĐ)", value: formatMoney(calc.waterCost), bg: "#ffedd5", bold: true, color: "#9a3412" },
+                    { label: "Tiền phòng (VNĐ)", value: formatMoney(room.rentFee), bg: "#f8fafc", bold: true },
+                    { label: "Tiền rác (VNĐ)", value: formatMoney(room.extraFee), bg: "#ffffff", bold: true },
+                    { label: "Tổng thanh toán tháng (VNĐ)", value: formatMoney(calc.monthCharge), bg: "#dbeafe", bold: true, color: "#1e3a8a" },
+                    { label: "Nợ cũ chuyển sang (VNĐ)", value: calc.oldDebt > 0 ? formatMoney(calc.oldDebt) : "-", bg: "#fff1f2", bold: true, color: "#be123c" },
+                    { label: "TỔNG PHẢI TRẢ (VNĐ)", value: formatMoney(calc.totalBill), bg: "#f97316", bold: true, color: "#ffffff", big: true }
+                ];
+
+                let y = 166;
+                const rowH = 46;
+                const tableX = 42;
+                const tableW = width - 84;
+
+                rows.forEach((r) => {
+                    ctx.fillStyle = r.bg;
+                    ctx.fillRect(tableX, y, tableW, rowH);
+
+                    ctx.strokeStyle = "#cbd5e1";
+                    ctx.lineWidth = 1;
+                    ctx.strokeRect(tableX, y, tableW, rowH);
+
+                    ctx.fillStyle = r.big ? "#ffffff" : "#334155";
+                    ctx.font = r.bold ? "bold 18px Inter, Arial, sans-serif" : "17px Inter, Arial, sans-serif";
+                    ctx.textAlign = "left";
+                    ctx.fillText(r.label, tableX + 18, y + 30);
+
+                    ctx.fillStyle = r.color || (r.big ? "#ffffff" : "#0f172a");
+                    ctx.font = r.big ? "bold 23px Inter, Arial, sans-serif" : r.bold ? "bold 19px Inter, Arial, sans-serif" : "18px Inter, Arial, sans-serif";
+                    ctx.textAlign = "right";
+                    ctx.fillText(r.value, tableX + tableW - 18, y + 30);
+
+                    y += rowH;
+                });
+
+                ctx.textAlign = "left";
+                ctx.fillStyle = "#475569";
+                ctx.font = "15px Inter, Arial, sans-serif";
+                ctx.fillText(
+                    "Đã thanh toán: " + formatMoney(calc.paid) + "   |   Còn nợ sau kỳ này: " + formatMoney(calc.debt),
+                    44,
+                    y + 34
+                );
+                ctx.fillStyle = "#64748b";
+                ctx.font = "italic 14px Inter, Arial, sans-serif";
+                ctx.fillText("Cảm ơn quý khách đã thanh toán đúng hạn! • Hệ thống Phòng Trọ Gia Đình", 44, y + 62);
+
+                canvas.toBlob((blob) => {
+                    if (!blob) return;
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    const safeRoom = "Phong_" + (roomIdx + 1);
+                    link.download = "Receipt_" + safeRoom + "_Thang_" + String(data.month).padStart(2, "0") + "_" + data.year + ".png";
+                    link.href = url;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setTimeout(() => URL.revokeObjectURL(url), 5000);
+                }, "image/png");
+            } catch (e) {
+                console.error("Lỗi tạo ảnh PNG phòng " + (roomIdx + 1), e);
+            }
+        }
+
+        window.saveActiveMonthAndExportPngs = async function () {
+            const key = buildMonthKey(currentYear, currentMonth);
+            const data = getMonthData(currentYear, currentMonth);
+            data.elecUnitPrice = Number(document.getElementById("unit-elec-input")?.value) || 0;
+            data.waterUnitPrice = Number(document.getElementById("unit-water-input")?.value) || 0;
+            recordsByMonth[key] = data;
+
+            data.rooms.forEach((room, idx) => {
+                setTimeout(() => {
+                    generateAndDownloadRoomReceiptPng(data, room, idx);
+                }, idx * 450);
+            });
+
+            renderMonthEditor();
+
+            try {
+                await persistMonthToFirestore(data);
+                setStatusBanner(`Đã lưu Tháng ${currentMonth}/${currentYear} lên Cloud và đang tải 5 ảnh PNG phiếu thu!`);
+            } catch (err) {
+                setStatusBanner("Đã xuất 5 ảnh PNG nhưng chưa lưu được lên Cloud: " + (err?.message || "Lỗi kết nối"), true);
+            }
+        };
+
+        // ==================== CHỨC NĂNG 2: TIỀN NHẬN & CÔNG NỢ ====================
+        function fillPaymentYearDropdown() {
+            const select = document.getElementById("debt-filter-year");
+            if (!select) return;
+            const prev = Number(select.value) || currentYear || YEAR_START;
+            const options = [];
+            for (let y = YEAR_START; y <= YEAR_END; y++) {
+                options.push(`<option value="${y}" ${y === prev ? "selected" : ""}>Năm ${y}</option>`);
+            }
+            select.innerHTML = options.join("");
+        }
+
+        window.renderPaymentsSection = function () {
+            const year = Number(document.getElementById("debt-filter-year")?.value) || currentYear || YEAR_START;
+            const monthFilter = document.getElementById("debt-filter-month")?.value || "ALL";
+            const statusFilter = document.getElementById("debt-filter-status")?.value || "ALL";
+            const tbody = document.getElementById("payments-table-body");
+
+            let sumDue = 0;
+            let sumTransfer = 0;
+            let sumCash = 0;
+            let sumDebt = 0;
+            const rows = [];
+
+            for (let m = 1; m <= 12; m++) {
+                if (monthFilter !== "ALL" && Number(monthFilter) !== m) continue;
+                const existingRec = recordsByMonth[buildMonthKey(year, m)];
+                if (!existingRec && monthFilter === "ALL") continue;
+                const rec = existingRec || getMonthData(year, m);
+
+                rec.rooms.forEach((room, idx) => {
+                    const { totalBill, paid, debt } = calculateRoomBill(
+                        room,
+                        rec.elecUnitPrice ?? rec.elecPrice ?? 3500,
+                        rec.waterUnitPrice ?? rec.waterPrice ?? 14000
+                    );
+
+                    if (statusFilter === "DEBT" && debt <= 0) return;
+                    if (statusFilter === "PAID" && debt > 0) return;
+
+                    sumDue += totalBill;
+                    sumDebt += debt;
+                    if ((room.paymentMethod || "Chuyển khoản") === "Tiền mặt") {
+                        sumCash += paid;
+                    } else {
+                        sumTransfer += paid;
+                    }
+
+                    rows.push(`
+                        <tr class="hover:bg-slate-50">
+                            <td class="py-3 px-4 font-bold text-slate-700">Tháng ${m}</td>
+                            <td class="py-3 px-4">
+                                <div class="font-bold text-slate-900">${esc(room.roomName)}</div>
+                                <div class="text-xs text-slate-400">${esc(room.tenantName || "Chưa ghi tên khách")}</div>
+                            </td>
+                            <td class="py-3 px-4 font-bold text-slate-900">${formatMoney(totalBill)}</td>
+                            <td class="py-3 px-4">
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="50000"
+                                    value="${paid}"
+                                    onchange="updateRoomPaidMoney(${year}, ${m}, ${idx}, Number(this.value))"
+                                    class="w-28 rounded-lg border border-slate-300 px-2.5 py-1 text-xs sm:text-sm font-bold text-emerald-700"
+                                >
+                            </td>
+                            <td class="py-3 px-4 font-bold ${debt > 0 ? "text-rose-600" : "text-emerald-600"}">
+                                ${debt > 0 ? formatMoney(debt) : "0 đ (Đã đủ)"}
+                            </td>
+                            <td class="py-3 px-4">
+                                <select
+                                    onchange="updateRoomPayMethod(${year}, ${m}, ${idx}, this.value)"
+                                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700"
+                                >
+                                    <option value="Chuyển khoản" ${room.paymentMethod !== "Tiền mặt" ? "selected" : ""}>Chuyển khoản</option>
+                                    <option value="Tiền mặt" ${room.paymentMethod === "Tiền mặt" ? "selected" : ""}>Tiền mặt</option>
+                                </select>
+                            </td>
+                            <td class="py-3 px-4">
+                                <input
+                                    type="text"
+                                    placeholder="Ghi chú ngày CK..."
+                                    value="${esc(room.note || "")}"
+                                    onchange="updateRoomPayNote(${year}, ${m}, ${idx}, this.value)"
+                                    class="w-36 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700"
+                                >
+                            </td>
+                            <td class="py-3 px-4 text-right">
+                                <button
+                                    type="button"
+                                    onclick="payFullInDebtTable(${year}, ${m}, ${idx})"
+                                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition"
+                                >
+                                    Thu đủ
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+            }
+
+            document.getElementById("stat-total-due").textContent = formatMoney(sumDue);
+            document.getElementById("stat-paid-transfer").textContent = formatMoney(sumTransfer);
+            document.getElementById("stat-paid-cash").textContent = formatMoney(sumCash);
+            document.getElementById("stat-total-debt").textContent = formatMoney(sumDebt);
+
+            if (tbody) {
+                tbody.innerHTML = rows.length
+                    ? rows.join("")
+                    : `<tr><td colspan="8" class="py-10 text-center text-sm text-slate-400">Chưa có dữ liệu khớp bộ lọc trong năm ${year}. Hãy nhập chỉ số ở mục 1 trước.</td></tr>`;
+            }
+        };
+
+        window.updateRoomPaidMoney = async function (year, month, roomIdx, amount) {
+            const key = buildMonthKey(year, month);
+            const rec = getMonthData(year, month);
+            if (!rec.rooms[roomIdx]) return;
+            rec.rooms[roomIdx].paidAmount = Math.max(0, Number(amount) || 0);
+            recordsByMonth[key] = rec;
+            renderPaymentsSection();
+            try {
+                await persistMonthToFirestore(rec);
+                setStatusBanner("Đã cập nhật số tiền đã nhận lên Cloud!");
+            } catch (err) {
+                setStatusBanner("Lỗi đồng bộ: " + (err?.message || ""), true);
+            }
+        };
+
+        window.updateRoomPayMethod = async function (year, month, roomIdx, method) {
+            const key = buildMonthKey(year, month);
+            const rec = getMonthData(year, month);
+            if (!rec.rooms[roomIdx]) return;
+            rec.rooms[roomIdx].paymentMethod = method;
+            recordsByMonth[key] = rec;
+            renderPaymentsSection();
+            try {
+                await persistMonthToFirestore(rec);
+            } catch (_) {}
+        };
+
+        window.updateRoomPayNote = async function (year, month, roomIdx, note) {
+            const key = buildMonthKey(year, month);
+            const rec = getMonthData(year, month);
+            if (!rec.rooms[roomIdx]) return;
+            rec.rooms[roomIdx].note = note;
+            recordsByMonth[key] = rec;
+            try {
+                await persistMonthToFirestore(rec);
+            } catch (_) {}
+        };
+
+        window.payFullInDebtTable = async function (year, month, roomIdx) {
+            const rec = getMonthData(year, month);
+            const room = rec.rooms[roomIdx];
+            if (!room) return;
+            const { totalBill } = calculateRoomBill(
+                room,
+                rec.elecUnitPrice ?? rec.elecPrice ?? 3500,
+                rec.waterUnitPrice ?? rec.waterPrice ?? 14000
+            );
+            await window.updateRoomPaidMoney(year, month, roomIdx, totalBill);
+        };
+
+        // ==================== KHỞI TẠO KẾT NỐI ĐỒNG BỘ FIREBASE ====================
+        async function initRealtimeCloud() {
+            try {
+                updateSyncIndicators("Đang kết nối đồng bộ Cloud...", "loading");
+                const app = getApps().find((a) => a.name === "giaDinhPhongTroApp")
+                    || initializeApp(FAMILY_FIREBASE_CONFIG, "giaDinhPhongTroApp");
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                try {
+                    await signInAnonymously(auth);
+                } catch (authErr) {
+                    if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        throw authErr;
+                    }
+                }
+                cloudReady = true;
+
+                // Lắng nghe dữ liệu các tháng theo thời gian thực
+                const colRef = collection(db, "artifacts", APP_NAMESPACE, "public", "data", "monthly_records");
+                onSnapshot(
+                    colRef,
+                    (snapshot) => {
+                        const freshMap = {};
+                        snapshot.forEach((docItem) => {
+                            freshMap[docItem.id] = docItem.data();
+                        });
+                        recordsByMonth = freshMap;
+                        updateSyncIndicators("Đã đồng bộ Cloud (Nhiều máy)", "ok");
+                        setStatusBanner("Đã đồng bộ dữ liệu mới nhất từ Cloud.");
+
+                        enterMainWorkspace();
+                        if (!document.getElementById("view-month-editor")?.classList.contains("hidden")) {
+                            renderMonthEditor();
+                        }
+                        if (!document.getElementById("section-payments")?.classList.contains("hidden")) {
+                            renderPaymentsSection();
+                        }
+                    },
+                    (err) => {
+                        console.error(err);
+                        const isPerm = err?.code === "permission-denied";
+                        updateSyncIndicators(isPerm ? "Chưa bật Anonymous Auth / Rules" : "Lỗi đồng bộ Cloud", "err");
+                        setStatusBanner(
+                            isPerm
+                                ? "Hãy kiểm tra trên Firebase Console: bật Anonymous trong Authentication -> Sign-in method."
+                                : "Không đọc được dữ liệu Cloud: " + (err?.message || ""),
+                            true
+                        );
+                    }
+                );
+
+                // Lắng nghe mã PIN gia đình đồng bộ giữa các máy
+                const secRef = doc(db, "artifacts", APP_NAMESPACE, "public", "data", "settings", "security");
+                onSnapshot(
+                    secRef,
+                    (snap) => {
+                        if (snap.exists() && snap.data()?.pin) {
+                            currentPin = String(snap.data().pin);
+                        }
+                    },
+                    () => {}
+                );
+            } catch (err) {
+                console.error(err);
+                updateSyncIndicators("Không kết nối được Cloud", "err");
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            try {
+                enterMainWorkspace();
+                initRealtimeCloud();
+            } catch (err) {
+                console.error(err);
+                setStatusBanner("Đã xử lý lỗi khởi tạo: " + (err?.message || ""), true);
+            }
+        });
+    </script>
+</body>
+</html>
